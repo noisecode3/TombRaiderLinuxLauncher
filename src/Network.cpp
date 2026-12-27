@@ -92,7 +92,7 @@ void Downloader::runConnect(QFile *file, const std::string& url) {
         if (status == CURLE_OK) {
             if (url.compare(0, trle_domain.size(), trle_domain) == 0) {
                 status = curl_easy_setopt(curl, CURLOPT_PINNEDPUBLICKEY,
-                    "sha256//2MZQEwUwltI3mozdR9BKE9Ktsi91MNSrIOEu4VipXGI=");
+                    "sha256//7WRPcNY2QpOjWiQSLbiBu/9Og69JmzccPAdfj2RT5Vw=");
             } else if (url.compare(
                     0, trcustoms_domain.size(), trcustoms_domain) == 0) {
                 qDebug() << "trcustoms dont pinn key.";
