@@ -7,3 +7,6 @@
 [submodule "libs/libbacktrace"]
 	path = libs/libbacktrace
 	url = https://github.com/ianlancetaylor/libbacktrace
+[submodule "libs/trlevels-db"]
+	path = libs/trlevels-db
+	url = https://github.com/noisecode3/trlevels-db
