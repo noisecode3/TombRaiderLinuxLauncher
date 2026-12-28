@@ -1,155 +1,224 @@
--- I set those per project
--- This is an example of how you can use the kind of the same
--- Its not exact and you might do it differently, it's somewhat incomplete
--- debuging should be like qt-creator
-Plug('neovim/nvim-lspconfig')
-Plug('williamboman/mason.nvim')
-Plug('williamboman/mason-lspconfig.nvim')
-Plug('mfussenegger/nvim-dap')
-Plug('mfussenegger/nvim-dap-python')
-Plug('nvim-neotest/nvim-nio')
-Plug('rcarriga/nvim-dap-ui')
-Plug('mfussenegger/nvim-lint')
-Plug('Vimjas/vim-python-pep8-indent')
+-- Disable netrw and unused providers early
+vim.g.loaded_netrw = 1
+vim.g.loaded_netrwPlugin = 1
+vim.g.loaded_perl_provider = 0
 
-vim.api.nvim_set_keymap('n', 'å', ":lua require'dap'.toggle_breakpoint()<CR>", { noremap = true, silent = true })
-vim.api.nvim_set_keymap('n', 'ä', ":lua require'dap'.step_into()<CR>", { noremap = true, silent = true })
-vim.api.nvim_set_keymap('n', 'ö', ":lua require'dap'.step_over()<CR>", { noremap = true, silent = true })
-vim.api.nvim_set_keymap('n', 'æ', ":lua require'dap'.continue()<CR>", { noremap = true, silent = true })
-vim.api.nvim_set_keymap('n', 'ø', ":lua require'dapui'.toggle()<CR>", { noremap = true, silent = true })
+-- Bootstrap vim-plug on a fresh data directory
+local plug_file = vim.fn.stdpath('data') .. '/site/autoload/plug.vim'
+if vim.fn.filereadable(plug_file) == 0 then
+  vim.fn.system({ 'curl', '-fLo', plug_file, '--create-dirs',
+    'https://raw.githubusercontent.com/junegunn/vim-plug/master/plug.vim' })
+  if vim.v.shell_error ~= 0 then
+    error('Could not download vim-plug')
+  end
+  vim.cmd.source(plug_file) -- autoload does not see the new directory yet
+end
 
--- See
--- https://sourceware.org/gdb/current/onlinedocs/gdb.html/Interpreters.html
--- https://sourceware.org/gdb/current/onlinedocs/gdb.html/Debugger-Adapter-Protocol.html
--- Require DAP and DAP-Python
--- Use qtcreator to debug c++ part
-local dap = require("dap")
-require("dap-python").setup("python")
+local Plug = vim.fn['plug#']
+vim.call('plug#begin')
+for _, repo in ipairs({
+  'nvim-tree/nvim-tree.lua', 'nvim-tree/nvim-web-devicons',
+  'nvim-lua/plenary.nvim', 'MunifTanjim/nui.nvim',
+  'jiaoshijie/undotree',
+  'tjdevries/colorbuddy.nvim', 'svrana/neosolarized.nvim',
+  'neovim/nvim-lspconfig',
+  'williamboman/mason.nvim', 'williamboman/mason-lspconfig.nvim',
+  'mfussenegger/nvim-dap', 'mfussenegger/nvim-dap-python',
+  'nvim-neotest/nvim-nio', 'rcarriga/nvim-dap-ui',
+  'mfussenegger/nvim-lint',
+  'nvim-telescope/telescope.nvim', 'folke/trouble.nvim',
+  'Vimjas/vim-python-pep8-indent',
+  'jackMort/ChatGPT.nvim',
+  'hrsh7th/nvim-cmp', 'hrsh7th/cmp-nvim-lsp', 'hrsh7th/cmp-buffer',
+  'hrsh7th/cmp-path', 'L3MON4D3/LuaSnip', 'saadparwaiz1/cmp_luasnip',
+}) do
+  Plug(repo)
+end
+vim.call('plug#end')
 
--- Python configuration
-dap.configurations.python = {
-    {
-        -- The most basic Python configuration
-        name = "Launch file",
-        type = "python",
-        request = "launch",
-        program = "${file}", -- This will launch the current file
-        pythonPath = function()
-            local venv_path = vim.fn.getenv("VIRTUAL_ENV")
-            if venv_path and venv_path ~= vim.NIL and venv_path ~= '' then
-                return venv_path .. "/bin/python"
-            else
-                return "/usr/bin/python3" -- Fallback to system python
-            end
-        end,
-        args = function()
-            local input = vim.fn.input("Arguments: ")
-            return vim.split(input, " ", true)
-        end,
-    },
+-- Install missing plugins and keep going, no restart needed
+local function missing_plugins()
+  local names = {}
+  for name, plugin in pairs(vim.g.plugs) do
+    if vim.fn.isdirectory(plugin.dir) == 0 then table.insert(names, name) end
+  end
+  return names
+end
+
+if #missing_plugins() > 0 then
+  vim.cmd('PlugInstall --sync')
+  vim.call('plug#end') -- add the new directories to runtimepath
+  local failed = missing_plugins()
+  if #failed > 0 then
+    vim.notify('Failed to install: ' .. table.concat(failed, ', '), vim.log.levels.ERROR)
+  end
+end
+
+-- Options
+vim.o.title = true
+vim.o.scrolloff = 10
+vim.o.history = 10000
+vim.o.undofile = true -- stored under stdpath('state') by default
+vim.o.clipboard = 'unnamedplus'
+vim.o.showcmd = false
+vim.o.expandtab = true
+vim.o.shiftwidth = 4
+vim.o.softtabstop = -1 -- follow shiftwidth
+vim.o.termguicolors = true
+vim.o.completeopt = 'menu,menuone,noselect'
+vim.opt.sessionoptions:append({ 'slash', 'tabpages', 'globals' })
+
+-- Theme
+require('neosolarized').setup({ comment_italics = true, background_set = true })
+vim.cmd.colorscheme('neosolarized')
+
+-- File tree and undo tree
+require('nvim-tree').setup({
+  sort = { sorter = 'case_sensitive' },
+  view = { width = 30 },
+  renderer = { group_empty = true },
+  filters = { dotfiles = true },
+})
+
+local undotree = require('undotree')
+undotree.setup({ float_diff = true, window = { winblend = 30 } })
+
+-- Completion
+local cmp = require('cmp')
+cmp.setup({
+  snippet = {
+    expand = function(args) require('luasnip').lsp_expand(args.body) end,
+  },
+  window = {
+    completion = cmp.config.window.bordered(),
+    documentation = cmp.config.window.bordered(),
+  },
+  mapping = cmp.mapping.preset.insert({
+    ['<C-d>'] = cmp.mapping.scroll_docs(4),
+    ['<C-u>'] = cmp.mapping.scroll_docs(-4),
+    ['<CR>'] = cmp.mapping.confirm({ select = true }),
+  }),
+  sources = cmp.config.sources(
+    { { name = 'nvim_lsp' }, { name = 'luasnip' } },
+    { { name = 'buffer' }, { name = 'path' } }
+  ),
+})
+
+-- LSP
+require('mason').setup()
+require('mason-lspconfig').setup()
+
+vim.lsp.config('*', {
+  capabilities = require('cmp_nvim_lsp').default_capabilities(),
+})
+vim.lsp.config('clangd', { cmd = { 'clangd', '--clang-tidy' } })
+
+for server, binary in pairs({ clangd = 'clangd', csharp_ls = 'csharp-ls' }) do
+  if vim.fn.executable(binary) == 1 then
+    vim.lsp.enable(server)
+  end
+end
+
+vim.diagnostic.config({ virtual_text = true, update_in_insert = false })
+
+-- Linting: only run linters that are actually installed
+local lint = require('lint')
+lint.linters_by_ft = {
+  sh = { 'shellcheck' },
+  python = { 'pylint', 'bandit', 'ruff', 'pydocstyle', 'mypy', 'flake8' },
+  cmake = { 'cmakelint' },
+  cpp = { 'cppcheck', 'cpplint', 'flawfinder' },
 }
 
-require("dapui").setup()
+local function available(name)
+  local linter = lint.linters[name]
+  if type(linter) == 'function' then linter = linter() end
+  local cmd = linter and linter.cmd
+  if type(cmd) == 'function' then cmd = cmd() end
+  return cmd ~= nil and vim.fn.executable(cmd) == 1
+end
 
-local nvim_lsp = require('lspconfig')
-nvim_lsp.clangd.setup{}
-require("mason").setup()
-require("mason-lspconfig").setup()
-
-vim.o.shiftwidth = 4
-vim.api.nvim_create_autocmd("FileType", {
-  pattern = "python",
+vim.api.nvim_create_autocmd({ 'BufWritePost', 'BufReadPost' }, {
   callback = function()
-    vim.opt_local.expandtab = true
-    vim.opt_local.shiftwidth = 4
-    vim.opt_local.softtabstop = 4
+    local names = lint.linters_by_ft[vim.bo.filetype] or {}
+    lint.try_lint(vim.tbl_filter(available, names))
   end,
 })
 
-function ToggleShiftwidth()
-  if vim.g.current_shiftwidth == 2 then
-    vim.g.current_shiftwidth = 4
-  else
-    vim.g.current_shiftwidth = 2
-  end
-  vim.cmd('set shiftwidth=' .. vim.g.current_shiftwidth)
-  print('Shiftwidth set to ' .. vim.g.current_shiftwidth)
+-- Debugging
+local dap = require('dap')
+local dapui = require('dapui')
+require('dap-python').setup('python3')
+
+dap.adapters.gdb = {
+  type = 'executable',
+  command = 'gdb',
+  args = { '-i', 'dap' },
+}
+
+dap.configurations.cpp = {
+  {
+    name = 'Launch executable (GDB)',
+    type = 'gdb',
+    request = 'launch',
+    program = function()
+      return vim.fn.input('Executable: ', vim.fn.getcwd() .. '/', 'file')
+    end,
+    cwd = '${workspaceFolder}',
+  },
+}
+dap.configurations.c = dap.configurations.cpp
+
+dapui.setup({
+  layouts = {
+    { elements = { 'scopes', 'breakpoints', 'stacks', 'watches' },
+      size = 10, position = 'bottom' },
+    { elements = { 'repl', 'console' }, size = 40, position = 'right' },
+  },
+})
+
+-- ChatGPT, only when a key is set
+if vim.env.OPENAI_API_KEY then
+  require('chatgpt').setup({})
 end
--- The style is meant to keep the code narrow, never let it over 80-100
--- With cpplint --filter=-whitespace/braces,-whitespace/newline
 
-require('lint').linters_by_ft = {
-  sh = {'shellcheck'}, -- Ensure you have shellcheck installed
-  python = {'pylint', 'bandit', 'ruff', 'pydocstyle', 'mypy', 'flake8'}, -- Ensure these are installed
-  cmake = {'cmakelint'},
-  cpp = {'cppcheck', 'cpplint', 'flawfinder', 'clangtidy'},
-}
+-- Keymaps
+local function map(lhs, rhs)
+  vim.keymap.set('n', lhs, rhs, { silent = true })
+end
 
--- build cppcheck-2.6.3 or you are on you're own with new version
--- .local/share/nvim/plugged/nvim-lint/lua/lint/linters/cppcheck.lua
--- cppcheck <= 1.84 doesn't support {column} so the start_col group is ambiguous
-local pattern = [[([^:]*):(%d*):([^:]*): %[([^%]\]*)%] ([^:]*): (.*)]]
-local groups = { "file", "lnum", "col", "code", "severity", "message" }
-local severity_map = {
-  ["error"] = vim.diagnostic.severity.ERROR,
-  ["warning"] = vim.diagnostic.severity.WARN,
-  ["performance"] = vim.diagnostic.severity.WARN,
-  ["style"] = vim.diagnostic.severity.INFO,
-  ["information"] = vim.diagnostic.severity.INFO,
-}
+map('<F2>', '<cmd>NvimTreeToggle<CR>')
+map('<F3>', '<cmd>NvimTreeFocus<CR>')
+map('<F5>', '<cmd>nohlsearch<CR>')
+map('<F6>', '<C-]>')
+map('<F11>', '<cmd>write<CR>')
+map('<F12>', function()
+  vim.bo.shiftwidth = vim.bo.shiftwidth == 2 and 4 or 2
+  print('Shiftwidth set to ' .. vim.bo.shiftwidth)
+end)
+map('<leader>u', undotree.toggle)
+map('W', '<cmd>write<CR>')
+map('å', dap.toggle_breakpoint)
+map('ä', dap.step_into)
+map('ö', dap.step_over)
+map('æ', dap.continue)
+map('ø', dapui.toggle)
 
-return {
-  cmd = "cppcheck",
-  stdin = false,
-  args = {
-    "--enable=warning,style,performance,information",
-    function()
-      if vim.bo.filetype == "cpp" then
-        return "--language=c++"
-      else
-        return "--language=c"
-      end
-    end,
-    "--inline-suppr",
-    "--quiet",
-    function()
-      if vim.fn.isdirectory("build") == 1 then
-        return "--cppcheck-build-dir=build"
-      else
-        return nil
-      end
-    end,
-    "--template={file}:{line}:{column}: [{id}] {severity}: {message}",
-    --"--check-level=exhaustive", -- pip cppcheck-wheel 1.4.7 only
-    "--force",  --cppcheck-2.6 only
-    "--library=qt",
-    "--suppress=unmatchedSuppression", -- pip cppcheck-wheel 1.4.7 only
-    "--suppress=unusedStructMember",
-    "--addon=cert", -- works with cppcheck-2.6 only
-    "--addon=y2038", -- works with cppcheck-2.6 only
-    "--addon=threadsafety", -- works with cppcheck-2.6 only
-    "--addon=.cppcheck-addons/misra.json", --cppcheck-2.6 only
+-- Project settings, sourced after init.lua
+local root = vim.fn.getcwd()
+
+vim.keymap.set('n', '<F8>', '<cmd>terminal just build-linux<CR>')
+vim.keymap.set('n', '<F9>', '<cmd>wall | !mkdir -p build<CR>')
+vim.keymap.set('n', '<F10>', '<cmd>wall | !./build.sh<CR>')
+
+local dap = require('dap')
+dap.configurations.cpp = {
+  {
+    name = 'TombRaiderLinuxLauncher (GDB)',
+    type = 'gdb',
+    request = 'launch',
+    program = root .. '/TombRaiderLinuxLauncher', -- adjust to your build output
+    cwd = root,
   },
-  stream = "stderr",
-  parser = require("lint.parser").from_pattern(pattern, groups, severity_map, { ["source"] = "cppcheck" }),
 }
-
--- .local/share/nvim/plugged/nvim-lint/lua/lint/linters/cpplint.lua
--- path/to/file:line:  message  [code] [code_id]
-local pattern = '([^:]+):(%d+):  (.+)  (.+)'
-local groups = { 'file', 'lnum', 'message', 'code'}
-
-return {
-  cmd = 'cpplint',
-  stdin = false,
-  args = {
-    "--filter=-build/include_subdir",
-  },
-  ignore_exitcode = true,
-  stream = 'stderr',
-  parser = require('lint.parser').from_pattern(pattern, groups, nil, {
-    ['source'] = 'cpplint',
-    ['severity'] = vim.diagnostic.severity.WARN,
-  }),
-}
-
+dap.configurations.c = dap.configurations.cpp

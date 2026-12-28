@@ -126,7 +126,7 @@ endif()
 if(NOT EXISTS "${CMAKE_SOURCE_DIR}/database/tombll.db")
     message(STATUS "Database not found, running get_trle.sh...")
     execute_process(
-        COMMAND bash "${CMAKE_SOURCE_DIR}/database/get_trle.sh"
+        COMMAND bash "${CMAKE_SOURCE_DIR}/database/get_trlevels-db.sh"
         WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
     )
 endif()
@@ -280,26 +280,25 @@ if(NOT TEST)
     )
 
     install(DIRECTORY
-        ${CMAKE_SOURCE_DIR}/database/data
+        ${CMAKE_SOURCE_DIR}/libs/trlevels-db/data
         DESTINATION ${CMAKE_INSTALL_PREFIX}/share/${PROJECT_NAME}
     )
 
     install(FILES
-        ${CMAKE_SOURCE_DIR}/database/data_factory.py
-        ${CMAKE_SOURCE_DIR}/database/get_leaf_cert.py
-        ${CMAKE_SOURCE_DIR}/database/https.py
-        ${CMAKE_SOURCE_DIR}/database/main.py
-        ${CMAKE_SOURCE_DIR}/database/make_tombll_database.py
-        ${CMAKE_SOURCE_DIR}/database/scrape_common.py
-        ${CMAKE_SOURCE_DIR}/database/scrape_trle.py
-        ${CMAKE_SOURCE_DIR}/database/scrape_trle_download.py
-        ${CMAKE_SOURCE_DIR}/database/tombll_common.py
-        ${CMAKE_SOURCE_DIR}/database/tombll_create.py
-        ${CMAKE_SOURCE_DIR}/database/tombll_delete.py
-        ${CMAKE_SOURCE_DIR}/database/tombll_manage_data.py
-        ${CMAKE_SOURCE_DIR}/database/tombll_read.py
-        ${CMAKE_SOURCE_DIR}/database/tombll_update.py
-        ${CMAKE_SOURCE_DIR}/database/tombll_view.py
+        ${CMAKE_SOURCE_DIR}/libs/trlevels-db/data_factory.py
+        ${CMAKE_SOURCE_DIR}/libs/trlevels-db/get_leaf_cert.py
+        ${CMAKE_SOURCE_DIR}/libs/trlevels-db/https.py
+        ${CMAKE_SOURCE_DIR}/libs/trlevels-db/make_game_file_list.py
+        ${CMAKE_SOURCE_DIR}/libs/trlevels-db/make_tombll_database.py
+        ${CMAKE_SOURCE_DIR}/libs/trlevels-db/scrape_common.py
+        ${CMAKE_SOURCE_DIR}/libs/trlevels-db/scrape_trle.py
+        ${CMAKE_SOURCE_DIR}/libs/trlevels-db/tombll_common.py
+        ${CMAKE_SOURCE_DIR}/libs/trlevels-db/tombll_create.py
+        ${CMAKE_SOURCE_DIR}/libs/trlevels-db/tombll_delete.py
+        ${CMAKE_SOURCE_DIR}/libs/trlevels-db/tombll_manage_data.py
+        ${CMAKE_SOURCE_DIR}/libs/trlevels-db/tombll_read.py
+        ${CMAKE_SOURCE_DIR}/libs/trlevels-db/tombll_update.py
+        ${CMAKE_SOURCE_DIR}/libs/trlevels-db/tombll_view.py
         DESTINATION ${CMAKE_INSTALL_PREFIX}/share/${PROJECT_NAME}
     )
 

@@ -24,8 +24,14 @@ safe_remove_conty() {
   sudo rm -rf --one-file-system "$dir"
 }
 
+# Ask for the password once, then refresh the sudo timestamp while the script runs
+sudo -v
+( while kill -0 "$$" 2>/dev/null; do sudo -n -v; sleep 60; done ) &
+KEEPALIVE_PID=$!
+
 cleanup() {
   safe_remove_conty "$CONTY_DIR"
+  kill "$KEEPALIVE_PID" 2>/dev/null || true
 }
 trap cleanup EXIT
 
@@ -49,6 +55,7 @@ settings_minimal () {
   }
   /^AUR_PACKAGES=\(/ {
     print "AUR_PACKAGES=("
+    print "    python-imagehash"
     print ")"
     skip=2
     next
@@ -66,17 +73,22 @@ settings_build () {
     print "PACKAGES=("
     print "    base-devel cmake ccache meson"
     print "    qt6-wayland qt6-webengine qt6-imageformats qt6-svg"
+    print "    qt6-base qt6-declarative qt6-tools"
     print "    python-pycurl python-tqdm python-cryptography python-beautifulsoup4 python-pillow"
     print "    umu-launcher protontricks wine-staging winetricks lutris steam gamemode"
     print "    lib32-vulkan-radeon vulkan-tools vulkan-headers"
-    print "    kvantum qt6ct"
+    print "    kvantum qt6ct python-cpplint flawfinder"
     print "    curl glib2"
+    print "    neovim clang gdb ninja git ripgrep fd tree-sitter-cli"
+    print "    wl-clipboard xclip"
     print ")"
     skip=1
     next
   }
   /^AUR_PACKAGES=\(/ {
     print "AUR_PACKAGES=("
+    print "    python-imagehash"
+    print "    cmakelint"
     print ")"
     skip=2
     next
@@ -101,16 +113,6 @@ awk '
     print "chroot \"${bootstrap}\" /usr/bin/env LANG=en_US.UTF-8 TERM=xterm PATH=\"/bin:/sbin:/usr/bin:/usr/sbin\" /bin/bash -c \"\\"
     print "echo \047en_US.UTF-8 UTF-8\047 > /etc/locale.gen && locale-gen"
     print "echo \047LANG=en_US.UTF-8\047 > /etc/locale.conf"
-    print "cd /root"
-    print "curl -L -O https://xff.cz/megatools/builds/megatools-1.11.5.20250706.tar.gz"
-    print "echo \04736f18f41f6e6323e34d939cb06086048 megatools-1.11.5.20250706.tar.gz\047 | md5sum -c || exit 1"
-    print "tar xvzf megatools-1.11.5.20250706.tar.gz"
-    print "rm megatools-1.11.5.20250706.tar.gz"
-    print "cd megatools-1.11.5.20250706"
-    print "meson setup --prefix /usr --libexecdir lib --sbindir bin --buildtype plain --auto-features enabled --wrap-mode nodownload -D b_pie=true -D symlinks=true build"
-    print "ninja -C build"
-    print "DESTDIR=\047/\047 ninja -C build install"
-    print "rm -fr /root/megatools-1.11.5.20250706"
     print "\""
     next
 }
@@ -124,9 +126,7 @@ case "${1:-}" in
   *)         settings_build ;;  # default
 esac
 
-sudo ./create-arch-bootstrap.sh
-sudo ./enter-chroot-noninteractive.sh || true
-./create-conty.sh
+sudo ./create-arch-bootstrap.sh; ./enter-chroot-noninteractive.sh || true; ./create-conty.sh
 
 # pull the output out before we nuke the whole build tree
 if [ -f "$CONTY_DIR/conty.sh" ]; then
