@@ -24,15 +24,15 @@ Note: This repository will be renamed/moved to TombRaiderLevelLauncher.
 - [x] Search trle.net with fast offline indexing
 - [x] Lazy loading trle.net level info (runtime scraping)
 - [x] Integrates with Linux other launchers (Steam, Lutris, etc.)
-- [ ] Detect and modify Core Design games
+- [ ] Detect and modify Core Design games and games settings from the app
 - [x] Level download from trle.net
 - [ ] Level download trcustoms.org
 - [ ] Controller mapper support using uinput
-- [ ] Game save and configuration file backups
 - [ ] Workarounds for compatibility issues (custom dlls)
 - [ ] Download and applying open source modes to some TRLE
 - [ ] Modify binary files (widescreen patches)
-- [ ] Pool level files to save disk space, need NTFS on Windows for hard links
+- [ ] Pool and track level files to save disk space
+- [ ] Game save and configuration file backups
 
 ![screenshot1](doc/screenshot1.jpg)
 

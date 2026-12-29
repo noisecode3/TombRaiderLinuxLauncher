@@ -12,3 +12,5 @@ PROTONPATH="/home/fullUserName/.steam/steam/compatibilitytools.d/GE-Proton10-28"
 # For some reason overiding D3DImm.dll like this WINEDLLOVERRIDES="ddraw=n;d3dimm" just for the setup window
 
 # Create or destroy the link to the DDraw.dll next to the exe file as you like
+
+https://github.com/NostalgiaRealm/dgVoodoo-Linux-Fix

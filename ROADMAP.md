@@ -16,7 +16,6 @@ initial release**.
 - [x] Add support for launch flags (e.g. filters and sorting options).
 - [x] Implement core launching functionality for TRLE levels.
 - [x] Implement basic keyboard navigation and shortcuts.
-- [ ] Allow deletion of a level without removing save files.
 - [x] 🎮 PS Controller Script:
   - [x] Classic tank
   - [x] Generic Controller mapping
@@ -49,42 +48,35 @@ initial release**.
 - [ ] Use perceptual image hashing (e.g. via `CImg`) and fuzzy string matching e.g
   ([rapidfuzz-cpp](https://github.com/rapidfuzz/rapidfuzz-cpp))
 
-### TombDraw – DX7/DDraw → OpenGL Roadmap
+### TombDraw: DirectDraw4/Direct3D3 → OpenGL (TRLE/Tomb4)
 
-Future development includes custom DirectX replacement (ddraw.dll)
-designed specifically for Tomb Raider 4 TRLE, aiming for better performance
-and compatibility on modern systems.
+#### Measure
+- [ ] Proxy ddraw.dll that forwards to the real one and logs calls,
+      render states and surface formats, like (directx-wrappers)[https://github.com/elishacloud/directx-wrappers]
+      or (dxwrapper)[https://github.com/uikit0/dxwrapper]
+- [ ] Test with original TRLE, TRNG and FLEP levels
+- [ ] Profile against wined3d to confirm there is a problem to solve
 
-Goal: Game-specific DX7 → OpenGL backend for TRLE/Tomb4
+#### Interfaces
+- [ ] DirectDrawCreate, enumeration, QueryInterface
+- [ ] IDirectDraw4, IDirectDrawSurface4 (Blt, Flip, Lock, Unlock)
+- [ ] IDirect3D3, IDirect3DDevice3, IDirect3DViewport3, IDirect3DTexture2
+- [ ] IsLost/Restore: always return DD_OK
 
-#### Base DX7 → OpenGL
+#### Rendering
+- [ ] Vertex shader: screen space + rhw → clip space (keeps perspective
+      correct texturing)
+- [ ] Fragment shader: texture, diffuse, specular, alpha test,
+      fog from specular alpha
+- [ ] Map render states to GL blend/depth state
+- [ ] Streaming VBO, preserve draw order, flush on state change
 
-- [ ]  Implement IDirectDrawSurface7:
-  - [ ] Create surface
-  - [ ]  Flip / Blt / Lock / Unlock
-  - [ ]  Handle lost surfaces (IsLost)
-- [ ]  Implement IDirect3DDevice7:
-  - [ ]  BeginScene / EndScene
-  - [ ]  DrawPrimitive (store parameters in cache)
-  - [ ]  SetTransform / SetTexture / SetRenderState / SetLight
+#### The rest
+- [ ] 2D blits (loading screens, FMV)
+- [ ] Resolution, windowed/fullscreen, vsync
 
-#### Frame Caching
-
-- [ ] Implement CPU-side vertex buffer cache:
-  - [ ] Append vertices from DrawPrimitive calls
-  - [ ] Store per-primitive state (texture, shader, material, lights)
-- [ ] Implement batch lists:
-  - [ ] Start batching when any state changes
-  - [ ] Test: All primitives are cached correctly between BeginScene → EndScene
-  - [ ] Goal: Gather all frame geometry in memory before GPU submission
-
-#### Fixed-function → Shader
-
-- [ ] Write vertex shader:
-  - [ ] Transform: World → View → Projection
-  - [ ] Lighting: Ambient + Diffuse (per vertex)
-  - [ ] Fog
-- [ ] Write fragment shader:
-  - [ ] Texture sampling
-  - [ ] Color modulation / alpha blending
-  - [ ] Map DX7 FVF → OpenGL VAO / VBO inputs
+###  File management (in dependency order)
+- [ ] Track level files (manifest with path + hash)
+- [ ] Delete a level without removing save files. TRCheatWin
+- [ ] Game save and configuration file backups
+- [ ] Pool level files to save disk space
