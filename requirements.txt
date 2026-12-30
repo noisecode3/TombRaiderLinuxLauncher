@@ -1,6 +1,5 @@
-pycurl
-tqdm
-cryptography
 beautifulsoup4
-pillow
 evdev
+imagehash
+pillow
+pycurl

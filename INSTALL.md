@@ -8,11 +8,11 @@ Ensure the following are installed on your Linux desktop:
 - `curl` (7.71.0 or newer)
 - `OpenSSL`
 - `Qt6`
-- `Python3 (pycurl, tqdm, cryptography, beautifulsoup4, pillow)`
+- `Python3 (pycurl, beautifulsoup4, pillow, imagehash)`
 
 ```shell
-sudo pacman -S qt6-wayland qt6-webengine qt6-imageformats qt6-svg python-pycurl python-tqdm python-cryptography python-beautifulsoup4 python-pillow
-paru -S megatools
+sudo pacman -S qt6-wayland qt6-webengine qt6-imageformats qt6-svg python-pycurl python-beautifulsoup4 python-pillow
+paru -S python-imagehash
 ```
 
 ### Ubuntu/Debian
@@ -24,23 +24,21 @@ sudo apt-get install build-essential pkg-config cmake \
     qt6-declarative-dev qt6-multimedia-dev \
     qt6-webengine-dev qml6-module-qtwebengine \
     qt6-image-formats-plugins qt6-svg \
-    libcurl4-openssl-dev python3-pycurl python3-tqdm \
-    python3-cryptography python3-bs4 python3-pil git megatools
+    libcurl4-openssl-dev python3-pycurl \
+    python3-bs4 python3-pil python3-imagehash git
 ```
 
 ### Fedora
 
 ```shell
-sudo dnf install python3-pycurl python3-tqdm python3-cryptography python3-beautifulsoup4 python3-pillow
 sudo dnf install -y \
     curl curl-devel openssl openssl-devel git \
     qt6-qtbase qt6-qtbase-devel \
     qt6-qtwayland qt6-qtimageformats qt6-qtsvg \
     qt6-qtdeclarative qt6-qttools \
     qt6-qtwebengine qt6-qtwebengine-devel \
-    python3 python3-pycurl python3-tqdm \
-    python3-cryptography python3-beautifulsoup4 python3-pillow \
-    megatools
+    python3 python3-pycurl \
+    python3-beautifulsoup4 python3-pillow python3-imagehash
 
 ```
 qt6-qtwebengine-devel is required even for runtime use with QML/WebEngine apps.
@@ -55,10 +53,11 @@ sudo zypper install -y \
     qt6-imageformats qt6-svg \
     qt6-declarative-devel qt6-tools-devel \
     qt6-webengine-devel \
-    python3 python3-pycurl python3-tqdm \
-    python3-cryptography python3-beautifulsoup4 python3-Pillow \
-    megatools
+    python3 python3-pycurl \
+    python3-beautifulsoup4 python3-Pillow \
 ```
+Install `imagehash` with pip, see [pip](#pip).
+
 WebEngine requires the -devel package even for runtime apps.
 
 ### Alpine Linux
@@ -70,10 +69,11 @@ sudo apk add \
     qt6-qtwayland qt6-qtimageformats qt6-qtsvg \
     qt6-qtdeclarative qt6-qttools \
     qt6-qtwebengine qt6-qtwebengine-dev \
-    python3 py3-pycurl py3-tqdm \
-    py3-cryptography py3-beautifulsoup4 py3-pillow \
-    megatools
+    python3 py3-pycurl \
+    py3-beautifulsoup4 py3-pillow \
 ```
+Install `imagehash` with pip, see [pip](#pip).
+
 
 ### Build
 ```shell
@@ -88,48 +88,66 @@ make install -j$(nproc)
 ### Arch Linux
 
 ```shell
-sudo pacman -S python-pycurl python-tqdm python-cryptography python-beautifulsoup4 python-pillow
+sudo pacman -S python-pycurl python-beautifulsoup4 python-pillow
+paru -S python-imagehash
 ```
 
 ### Ubuntu/Debian
 
 ```shell
 sudo apt update
-sudo apt install python3-pycurl python3-tqdm python3-cryptography python3-bs4 python3-pil
+sudo apt install python3-pycurl python3-bs4 python3-pil python3-imagehash
 ```
 
 ### Fedora
 
 ```shell
-sudo dnf install python3-pycurl python3-tqdm python3-cryptography python3-beautifulsoup4 python3-pillow
+sudo dnf install python3-pycurl python3-beautifulsoup4 python3-pillow python3-imagehash
 ```
 
 ### openSUSE
 
 ```shell
-sudo zypper install python3-pycurl python3-tqdm python3-cryptography python3-beautifulsoup4 python3-Pillow
+sudo zypper install python3-pycurl python3-beautifulsoup4 python3-Pillow
 ```
+Install `imagehash` with pip, see [pip](#pip).
+
 
 ### Alpine Linux
 
 ```shell
-sudo apk add py3-pycurl py3-tqdm py3-cryptography py3-beautifulsoup4 py3-pillow
+sudo apk add py3-pycurl py3-beautifulsoup4 py3-pillow
 ```
+Install `imagehash` with pip, see [pip](#pip).
+
 ### pip
 
 Never use sudo with pip, you can use a virtual environment or keep updating them in home.
 If a required module isn't available in the system's package manager, fall back to pip.
 
 ```shell
-python3 -m venv myenv
+# --system-site-packages keeps the distro packages visible
+python3 -m venv --system-site-packages myenv
 source myenv/bin/activate
-pip install pycurl tqdm cryptography beautifulsoup4 pillow
+pip install pycurl beautifulsoup4 pillow imagehash
 ```
+
+The launcher runs `python3` from `PATH`, so start it from the activated environment.
 
 To install python dependencies in home
 
 ```shell
-pip install pycurl tqdm cryptography beautifulsoup4 pillow
+pip install --user pycurl beautifulsoup4 pillow imagehash
+```
+
+Newer distributions may refuse this (PEP 668), use the virtual environment then.
+
+### Development
+
+```shell
+pip install pycurl types-pycurl \
+    beautifulsoup4 types-beautifulsoup4 pillow types-pillow \
+    imagehash debugpy mypy pylint bandit ruff pydocstyle flake8
 ```
 
 How to update with pip
@@ -144,7 +162,10 @@ pimp_my_pip
 Use the -sc flag to sync to trle
 
 ```shell
-python tombll_manage_data.py -h
+# The database scripts live in a submodule
+git submodule update --init libs/trlevels-db
+cd libs/trlevels-db
+python3 tombll_manage_data.py -h
 python3 tombll_manage_data.py -sc
 
 ```
@@ -156,4 +177,3 @@ compile with cmake -DTEST=on
 ```shell
 ./TombRaiderLinuxLauncherTest -w tomb4.exe
 ```
-
